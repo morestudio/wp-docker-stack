@@ -95,14 +95,8 @@ Nginx classifies requests by User-Agent (`config/nginx/default.conf`):
 
 3. **Start the environment**:
    ```bash
-   # For local development
-   ENVIRONMENT=local ./scripts/manage.sh start
-   
-   # For development environment
-   ENVIRONMENT=dev ./scripts/manage.sh start
-   
-   # For production environment
-   ENVIRONMENT=prod ./scripts/manage.sh start
+   ./scripts/manage.sh              # pick local, dev or prod, then Start
+   ./scripts/manage.sh -e local start   # or without the menu
    ```
 
 ## Local Development Configuration
@@ -119,25 +113,36 @@ These non-standard ports help prevent conflicts with other services you might be
 
 ## Usage
 
-The management script provides the following commands:
+Run the script without arguments for an interactive menu (↑/↓ or `j`/`k`, Enter, `q` to quit):
 
 ```bash
-ENVIRONMENT=<local|dev|prod> ./scripts/manage.sh <command>
+./scripts/manage.sh
 ```
 
-Available commands:
-- `start`: Start all services
-- `stop`: Stop all services
-- `restart [service...]`: Restart the given services (default: `wordpress`)
-- `reload`: Gracefully reload PHP-FPM and Nginx config (no downtime)
-- `rebuild`: Rebuild images and recreate changed containers
-- `logs`: View logs
-- `pull`: Update code from git and rebuild
-- `status`: Check container status
-- `wp`: Run WP-CLI commands
-- `shell`: Access the WordPress container shell
-- `db-backup`: Create a database backup
-- `db-restore`: Restore a database from backup
+The first run asks for the environment and offers to save it to `.env` (`ENVIRONMENT=prod`), so you never type it again. Each menu item shows its matching command, which you can also run directly (scripts, cron):
+
+```bash
+./scripts/manage.sh status
+./scripts/manage.sh restart nginx
+./scripts/manage.sh -e prod db-backup   # override the environment for one command
+./scripts/manage.sh help                # list all commands
+```
+
+| Command | Description |
+|---|---|
+| `status` | Show containers and health |
+| `logs [service...]` | Follow logs (Ctrl-C to stop) |
+| `start` / `stop` | Start / stop all services |
+| `restart [service...]` | Restart services (default: `wordpress`) |
+| `reload` | Reload PHP-FPM and Nginx config, no downtime |
+| `rebuild` | Pull images, rebuild, recreate changed containers |
+| `pull` | `git pull`, then rebuild |
+| `wp <command>` | Run a WP-CLI command |
+| `shell` | Open a shell in the WordPress container |
+| `db-backup` | Save a gzipped database backup to `backups/` |
+| `db-restore <file>` | Restore a backup (the current database is backed up first) |
+
+Environment precedence: `-e` flag > `ENVIRONMENT` variable > `ENVIRONMENT=` in `.env`.
 
 ## WP-CLI Usage
 
@@ -145,37 +150,37 @@ The stack includes WP-CLI for managing WordPress from the command line:
 
 ```bash
 # List installed plugins
-ENVIRONMENT=local ./scripts/manage.sh wp plugin list
+./scripts/manage.sh wp plugin list
 
 # Update all plugins
-ENVIRONMENT=local ./scripts/manage.sh wp plugin update --all
+./scripts/manage.sh wp plugin update --all
 
 # Install a theme
-ENVIRONMENT=local ./scripts/manage.sh wp theme install twentytwentytwo
+./scripts/manage.sh wp theme install twentytwentytwo
 
 # Create a new user
-ENVIRONMENT=local ./scripts/manage.sh wp user create john john@example.com --role=author
+./scripts/manage.sh wp user create john john@example.com --role=author
 
 # Export/import content
-ENVIRONMENT=local ./scripts/manage.sh wp export > export.xml
-ENVIRONMENT=local ./scripts/manage.sh wp import export.xml --authors=create
+./scripts/manage.sh wp export > export.xml
+./scripts/manage.sh wp import export.xml --authors=create
 
 # Update WordPress core
-ENVIRONMENT=local ./scripts/manage.sh wp core update
-ENVIRONMENT=local ./scripts/manage.sh wp core update-db
+./scripts/manage.sh wp core update
+./scripts/manage.sh wp core update-db
 
 # Manage media
-ENVIRONMENT=local ./scripts/manage.sh wp media regenerate --yes
+./scripts/manage.sh wp media regenerate --yes
 ```
 
 ## Database Management
 
 ```bash
-# Create a database backup
-ENVIRONMENT=local ./scripts/manage.sh db-backup
+# Create a database backup (backups/backup-YYYYMMDD-HHMMSS.sql.gz, readable by owner only)
+./scripts/manage.sh db-backup
 
-# Restore a database from backup
-ENVIRONMENT=local ./scripts/manage.sh db-restore backups/backup-20230101120000.sql
+# Restore a .sql or .sql.gz backup (the current database is backed up first)
+./scripts/manage.sh db-restore backups/backup-20260101-120000.sql.gz
 ```
 
 ## Development Workflow

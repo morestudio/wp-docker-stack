@@ -1,5 +1,3 @@
-version: '3.8'
-
 # Rotate container logs so they can't fill the disk (same as docker-compose.yml)
 x-logging: &default-logging
   driver: json-file

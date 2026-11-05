@@ -29,4 +29,7 @@ logs/
 /mysql/
 
 # Redis data
-/redis/ 
+/redis/
+
+# Database backups (contain customer data)
+/backups/
