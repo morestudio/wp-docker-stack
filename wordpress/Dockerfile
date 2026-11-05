@@ -31,6 +31,18 @@ RUN apt-get update && apt-get install -y \
 # Install and enable Redis extension
 RUN pecl install redis && docker-php-ext-enable redis
 
+# Run www-data with the same UID/GID as the host user who owns the repo, so git (host)
+# and WordPress (container, e.g. plugin installs from wp-admin) can both write to the
+# bind-mounted wp-content. Placed after the slow layers so changing it rebuilds little.
+ARG WWW_UID=33
+ARG WWW_GID=33
+RUN if [ "$WWW_UID" = 0 ] || [ "$WWW_GID" = 0 ]; then \
+        echo "WWW_UID/WWW_GID must not be 0 (root)" >&2; exit 1; \
+    fi \
+    && if [ "$WWW_UID" != 33 ] || [ "$WWW_GID" != 33 ]; then \
+        groupmod -o -g "$WWW_GID" www-data && usermod -o -u "$WWW_UID" -g "$WWW_GID" www-data; \
+    fi
+
 # Create necessary directories for PHP with secure permissions
 RUN mkdir -p /var/log/php-fpm /var/lib/php/sessions /var/www/.opcache \
     && chown -R www-data:www-data /var/log/php-fpm /var/lib/php/sessions /var/www/.opcache \

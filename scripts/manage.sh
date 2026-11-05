@@ -107,7 +107,16 @@ cmd_rebuild() {
     dc pull && dc build --pull && dc up -d
 }
 
-cmd_pull() { git pull origin main && cmd_rebuild; }
+cmd_pull() {
+    local blocked
+    # A half-applied pull is messy to recover from, so check write access first (GNU find)
+    blocked=$(find wordpress/wp-content -type d ! -writable -print -quit 2>/dev/null)
+    if [ -n "$blocked" ]; then
+        fail "No write access to $blocked, so git pull would stop half-way. Set WWW_UID/WWW_GID in .env (see .env.example), then fix ownership: sudo chown -R \"\$USER:\" wordpress/wp-content"
+        return
+    fi
+    git pull --ff-only origin main && cmd_rebuild
+}
 
 cmd_wp() {
     [ $# -gt 0 ] || { fail "Usage: $SELF wp <command>   e.g. $SELF wp plugin list"; return; }

@@ -10,6 +10,10 @@ services:
     build:
       context: ./wordpress
       dockerfile: Dockerfile
+      args:
+        # Host user's `id -u` / `id -g` on servers (see .env.example); default = stock www-data
+        WWW_UID: ${WWW_UID:-33}
+        WWW_GID: ${WWW_GID:-33}
     restart: unless-stopped
     environment:
       - WORDPRESS_DB_HOST=mysql
@@ -29,10 +33,11 @@ services:
     volumes:
       - wordpress:/var/www/html
       - ./wordpress/wp-content:/var/www/html/wp-content
-      - ./config/php/www.conf:/usr/local/etc/php-fpm.d/www.conf
-      - ./config/php/bots.conf:/usr/local/etc/php-fpm.d/bots.conf
-      - ./config/php/opcache.ini:/usr/local/etc/php/conf.d/opcache.ini
-      - ./config/php/z99-custom.ini:/usr/local/etc/php/conf.d/z99-custom.ini
+      # Read-only: with WWW_UID set, PHP runs as the owner of these files on the host
+      - ./config/php/www.conf:/usr/local/etc/php-fpm.d/www.conf:ro
+      - ./config/php/bots.conf:/usr/local/etc/php-fpm.d/bots.conf:ro
+      - ./config/php/opcache.ini:/usr/local/etc/php/conf.d/opcache.ini:ro
+      - ./config/php/z99-custom.ini:/usr/local/etc/php/conf.d/z99-custom.ini:ro
     healthcheck:
       # PHP-FPM is ready once it accepts connections on port 9000
       test: ["CMD", "php", "-r", "exit(@fsockopen('127.0.0.1', 9000) ? 0 : 1);"]

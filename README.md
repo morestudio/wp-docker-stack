@@ -92,6 +92,7 @@ Nginx classifies requests by User-Agent (`config/nginx/default.conf`):
 
 2. **Edit environment variables**:
    Open `.env` in your editor and customize as needed.
+   On a Linux server, set `WWW_UID` and `WWW_GID` to the output of `id -u` and `id -g` (as the user who runs `git pull`). Then both git and WordPress (plugin/theme installs from wp-admin) can write to `wp-content`.
 
 3. **Start the environment**:
    ```bash
