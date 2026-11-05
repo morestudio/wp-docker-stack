@@ -31,7 +31,6 @@ The stack includes optimized PHP configurations for maximum WordPress performanc
 - **OPcache**: Bytecode caching to speed up PHP execution
 - **PHP-FPM Pool**: Optimized process manager settings for better resource usage
 - **Custom PHP Settings**: Tailored PHP configurations for WordPress workloads
-- **JIT Compilation**: PHP 8.4 JIT enabled for additional performance
 - **File Caching**: Secondary caching layer for OPcache
 - **Redis Object Cache**: Integration with WordPress object caching
 
