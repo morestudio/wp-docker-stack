@@ -38,16 +38,6 @@ RUN mkdir -p /var/log/php-fpm /var/lib/php/sessions /var/www/.opcache \
     && chmod -R 1733 /var/lib/php/sessions \
     && chmod -R 755 /var/www/.opcache
 
-# Set recommended PHP.ini settings
-RUN { \
-    echo 'upload_max_filesize = 30M'; \
-    echo 'post_max_size = 32M'; \
-    echo 'memory_limit = 256M'; \
-    echo 'max_execution_time = 300'; \
-    echo 'max_input_vars = 3000'; \
-    echo 'date.timezone = UTC'; \
-    } > /usr/local/etc/php/conf.d/wordpress-recommended.ini
-
 # Install wp-cli
 RUN curl -O https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar \
     && chmod +x wp-cli.phar \
@@ -61,8 +51,9 @@ RUN curl -o /etc/bash_completion.d/wp-cli -O https://raw.githubusercontent.com/w
 # Set up WordPress
 WORKDIR /var/www/html
 
-# Use WP-CLI to download WordPress core
-RUN wp core download --allow-root \
+# Use WP-CLI to download WordPress core (runtime PHP settings in z99-custom.ini
+# are mounted, not baked in, so raise the limit for this build step only)
+RUN php -d memory_limit=512M /usr/local/bin/wp core download --allow-root \
     && chown -R www-data:www-data /var/www/html
 
 # Copy WP-CLI configuration and custom packages

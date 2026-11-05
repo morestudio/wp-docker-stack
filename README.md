@@ -37,6 +37,21 @@ The stack includes optimized PHP configurations for maximum WordPress performanc
 
 These optimizations significantly improve WordPress performance, especially under heavy load.
 
+## Bot Traffic Control
+
+Nginx classifies requests by User-Agent (`config/nginx/default.conf`):
+
+| Class | Examples | Handling |
+|---|---|---|
+| good | Googlebot, Bingbot, facebookexternalhit, Twitterbot, OAI-SearchBot | Cached pages (10 min) + separate `bots` PHP-FPM pool |
+| blocked | GPTBot, ClaudeBot, CCBot, Bytespider, AhrefsBot, SemrushBot | 403 (robots.txt still served; Disallow rules added by `mu-plugins/bot-robots.php`) |
+| other | unknown bots, curl, python-requests | Separate `bots` PHP-FPM pool, not cached |
+| humans | everyone else | Main PHP-FPM pool, never cached |
+
+- The `bots` pool (`config/php/bots.conf`, port 9001) is capped by `PHP_FPM_BOT_MAX_CHILDREN` (default 5), so crawler bursts can't use up the workers customers need. Only GET/HEAD requests are routed there.
+- PHP requests are rate-limited per client IP (10 r/s guests, 30 r/s logged-in); excess gets `429`.
+- Check cache status with the `X-Cache` response header (`HIT` / `MISS` / `BYPASS`). Access logs include `bot=` and `cache=` fields.
+
 ## Directory Structure
 
 ```
@@ -48,7 +63,8 @@ These optimizations significantly improve WordPress performance, especially unde
 │   └── php/                  # PHP configuration files
 │       ├── www.conf          # PHP-FPM pool configuration
 │       ├── opcache.ini       # OPcache settings
-│       └── custom.ini        # Additional PHP settings
+│       ├── bots.conf         # PHP-FPM pool for bot traffic
+│       └── z99-custom.ini    # PHP overrides (loaded last)
 ├── letsencrypt/              # Let's Encrypt certificates (created on first run)
 ├── scripts/                  # Management scripts
 │   └── manage.sh             # Main management script

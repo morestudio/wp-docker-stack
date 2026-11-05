@@ -16,6 +16,7 @@ wp-load.php
 !/wp-content/themes/
 !/wp-content/plugins/
 !/wp-content/mu-plugins/
+!/wp-content/mu-plugins/*.php
 
 # Generated files
 .DS_Store

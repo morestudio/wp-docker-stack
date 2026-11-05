@@ -27,12 +27,14 @@ services:
       - INSTALL_REDIS_PLUGIN=${INSTALL_REDIS_PLUGIN:-false}
       - DEFAULT_THEME=${DEFAULT_THEME:-}
       - PHP_FPM_MAX_CHILDREN=${PHP_FPM_MAX_CHILDREN:-20}
+      - PHP_FPM_BOT_MAX_CHILDREN=${PHP_FPM_BOT_MAX_CHILDREN:-5}
     volumes:
       - wordpress:/var/www/html
       - ./wordpress/wp-content:/var/www/html/wp-content
       - ./config/php/www.conf:/usr/local/etc/php-fpm.d/www.conf
+      - ./config/php/bots.conf:/usr/local/etc/php-fpm.d/bots.conf
       - ./config/php/opcache.ini:/usr/local/etc/php/conf.d/opcache.ini
-      - ./config/php/custom.ini:/usr/local/etc/php/conf.d/custom.ini
+      - ./config/php/z99-custom.ini:/usr/local/etc/php/conf.d/z99-custom.ini
     healthcheck:
       # PHP-FPM is ready once it accepts connections on port 9000
       test: ["CMD", "php", "-r", "exit(@fsockopen('127.0.0.1', 9000) ? 0 : 1);"]
