@@ -55,6 +55,8 @@ services:
   mysql:
     image: mysql:8.4
     restart: unless-stopped
+    # Buffer pool = MySQL's RAM cache for data and indexes; too small and pages hit disk
+    command: ["mysqld", "--innodb-buffer-pool-size=${MYSQL_INNODB_BUFFER_POOL_SIZE:-128M}"]
     environment:
       - MYSQL_DATABASE=${MYSQL_DATABASE}
       - MYSQL_USER=${MYSQL_USER}
@@ -81,6 +83,8 @@ services:
   redis:
     image: redis:8-alpine
     restart: unless-stopped
+    # Object cache only: cap memory and evict least-used keys instead of growing until the host runs out of RAM
+    command: ["redis-server", "--maxmemory", "${REDIS_MAXMEMORY:-256mb}", "--maxmemory-policy", "allkeys-lru"]
     volumes:
       - redis:/data
     logging: *default-logging

@@ -33,3 +33,6 @@ logs/
 
 # Database backups (contain customer data)
 /backups/
+
+# Site-specific nginx page-cache exclusions (template: config/nginx/cache-exclude.map.example)
+/config/nginx/cache-exclude.map
