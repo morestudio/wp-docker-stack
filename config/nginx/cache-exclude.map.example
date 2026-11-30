@@ -1,0 +1,12 @@
+# Site-specific pages the page cache must skip (forms, per-visitor content).
+# Copy to cache-exclude.map (git-ignored), edit, then: ./scripts/manage.sh reload
+#
+# One rule per line: "<regex on the request URI>" 1;
+# Already skipped by default.conf: wp-admin, wp-json, cart, checkout,
+# my-account, product, wishlist, direct .php files, and query strings.
+#
+# Examples:
+#   "~^/track-your-orders(/|\?|$)" 1;
+#   "~^/(corporate-orders|contact)(/|\?|$)" 1;
+#   "~^/shop/" 1;                      # custom product base
+#   "~^/(en|th)/(cart|checkout)/" 1;   # language prefix
