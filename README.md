@@ -42,13 +42,14 @@ Nginx classifies requests by User-Agent (`config/nginx/default.conf`):
 
 | Class | Examples | Handling |
 |---|---|---|
-| good | Googlebot, Bingbot, facebookexternalhit, Twitterbot, OAI-SearchBot | Cached pages (10 min) + separate `bots` PHP-FPM pool |
+| good | Googlebot, Bingbot, facebookexternalhit, Twitterbot, OAI-SearchBot | Page cache + separate `bots` PHP-FPM pool |
 | blocked | GPTBot, ClaudeBot, CCBot, Bytespider, AhrefsBot, SemrushBot | 403 (robots.txt still served; Disallow rules added by `mu-plugins/bot-robots.php`) |
 | other | unknown bots, curl, python-requests | Separate `bots` PHP-FPM pool, not cached |
-| humans | everyone else | Main PHP-FPM pool, never cached |
+| humans | everyone else | Main PHP-FPM pool, page cache when anonymous |
 
 - The `bots` pool (`config/php/bots.conf`, port 9001) is capped by `PHP_FPM_BOT_MAX_CHILDREN` (default 5), so crawler bursts can't use up the workers customers need. Only GET/HEAD requests are routed there.
-- PHP requests are rate-limited per client IP (10 r/s guests, 30 r/s logged-in); excess gets `429`.
+- PHP requests are rate-limited per client IP (10 r/s guests, 30 r/s logged-in and cacheable pages); excess gets `429`.
+- Page cache (5 min) covers anonymous visitors on home, category and content pages. Product pages, cart, checkout, account, wp-admin/AJAX/REST, query strings (except `utm_*`, `fbclid`, `gclid`…) and visitors with login/cart/wishlist cookies are never cached. Cookies set on cached page views are dropped. Clear it with `./scripts/manage.sh cache-clear`; add site-specific exclusions to `$skip_cache_by_uri` in `config/nginx/default.conf`.
 - Check cache status with the `X-Cache` response header (`HIT` / `MISS` / `BYPASS`). Access logs include `bot=` and `cache=` fields.
 
 ## Directory Structure
@@ -139,6 +140,7 @@ The first run asks for the environment and offers to save it to `.env` (`ENVIRON
 | `pull` | `git pull`, then rebuild |
 | `wp <command>` | Run a WP-CLI command |
 | `shell` | Open a shell in the WordPress container |
+| `cache-clear` | Empty the Nginx page cache (e.g. at campaign start) |
 | `db-backup` | Save a gzipped database backup to `backups/` |
 | `db-restore <file>` | Restore a backup (the current database is backed up first) |
 

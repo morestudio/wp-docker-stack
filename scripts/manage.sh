@@ -31,6 +31,7 @@ COMMANDS=(
     "-|WordPress||"
     "wp|WP-CLI|<command>|Run a WP-CLI command"
     "shell|Shell||Open a shell in the WordPress container"
+    "cache-clear|Clear cache||Empty the Nginx page cache (e.g. at campaign start)"
     "-|Database||"
     "db-backup|Backup||Save a gzipped database backup to backups/"
     "db-restore|Restore|<file>|Restore a backup (current database is backed up first)"
@@ -125,6 +126,12 @@ cmd_wp() {
 
 cmd_shell() { dc exec wordpress bash; }
 
+cmd_cache_clear() {
+    # Safe while serving: nginx treats a deleted cache file as a miss and refetches it
+    dc exec -T nginx sh -c 'rm -rf /var/cache/nginx/wp/*' || { fail "Could not clear the page cache"; return; }
+    ok "Page cache cleared"
+}
+
 # Runs inside the mysql container with its own credentials, so .env is never parsed here
 MYSQL_AUTH='export MYSQL_PWD="$MYSQL_PASSWORD";'
 
@@ -164,6 +171,7 @@ dispatch() {
     shift
     case $name in
         status|logs|start|stop|restart|reload|rebuild|pull|wp|shell) "cmd_$name" "$@" ;;
+        cache-clear) cmd_cache_clear ;;
         db-backup)  cmd_db_backup ;;
         db-restore) cmd_db_restore "$@" ;;
         *) fail "Unknown command: $name"; usage >&2; return 1 ;;
