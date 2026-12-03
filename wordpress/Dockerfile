@@ -6,7 +6,7 @@ ARG MEMORY_LIMIT=${MEMORY_LIMIT:-256M}
 ARG MAX_EXECUTION_TIME=${MAX_EXECUTION_TIME:-300}
 ARG MAX_INPUT_VARS=${MAX_INPUT_VARS:-3000}
 
-FROM php:8.3.36-fpm
+FROM php:8.3.37-fpm
 
 # Install dependencies and WordPress extensions
 RUN apt-get update && apt-get install -y \
