@@ -132,16 +132,31 @@ cmd_cache_clear() {
     ok "Page cache cleared"
 }
 
-# Runs inside the mysql container with its own credentials, so .env is never parsed here
-MYSQL_AUTH='export MYSQL_PWD="$MYSQL_PASSWORD";'
+# Runs a MariaDB client in the WordPress container, connected to the database in wp-config.php.
+# That is the one the site really uses, whether it's the bundled mysql service or an external host.
+DB_CLIENT='
+    get() { wp config get "$1" --type=constant; }
+    host=$(get DB_HOST) && user=$(get DB_USER) && name=$(get DB_NAME) && MYSQL_PWD=$(get DB_PASSWORD) || exit
+    export MYSQL_PWD
+    case $host in
+        *:*) set -- "$@" --host="${host%:*}" --port="${host##*:}" ;;
+        *)   set -- "$@" --host="$host" ;;
+    esac
+    echo "Database: $name on $host" >&2
+    exec "$@" --user="$user" "$name"
+'
+
+# db_client <program> [options]
+db_client() { dc exec -T -u www-data wordpress sh -c "$DB_CLIENT" sh "$@"; }
 
 cmd_db_backup() (
     umask 077   # backups contain customer data
     mkdir -p backups || exit
     file="backups/backup-$(date +%Y%m%d-%H%M%S).sql.gz"
     info "Creating $file"
-    if dc exec -T mysql sh -c "$MYSQL_AUTH"' exec mysqldump -u"$MYSQL_USER" --single-transaction --quick --no-tablespaces "$MYSQL_DATABASE"' \
-        | gzip > "$file"; then
+    # sed drops MariaDB's "sandbox mode" first line, which MySQL's own client can't restore
+    if db_client mariadb-dump --single-transaction --quick --no-tablespaces \
+        | LC_ALL=C sed '1{/sandbox mode/d;}' | gzip > "$file"; then
         ok "Backup created: $file ($(du -h "$file" | awk '{print $1}'))"
     else
         rm -f "$file"
@@ -159,7 +174,7 @@ cmd_db_restore() {
     case $file in
         *.gz) gzip -dc -- "$file" ;;
         *)    cat -- "$file" ;;
-    esac | dc exec -T mysql sh -c "$MYSQL_AUTH"' exec mysql -u"$MYSQL_USER" "$MYSQL_DATABASE"' \
+    esac | db_client mariadb \
         || { fail "Restore failed. The backup made just before is listed above."; return; }
     # Drop objects cached from the old database (no-op without an object cache)
     dc exec -T -u www-data wordpress wp cache flush >/dev/null 2>&1

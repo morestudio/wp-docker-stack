@@ -177,6 +177,8 @@ The stack includes WP-CLI for managing WordPress from the command line:
 
 ## Database Management
 
+Backup and restore use the database in `wp-config.php`, whether it's the bundled `mysql` service or an external server. The `wordpress` container must be running.
+
 ```bash
 # Create a database backup (backups/backup-YYYYMMDD-HHMMSS.sql.gz, readable by owner only)
 ./scripts/manage.sh db-backup
